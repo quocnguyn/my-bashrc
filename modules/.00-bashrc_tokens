@@ -1,0 +1,76 @@
+#! /usr/bin/env bash
+export BASHRC_TOKENS_FILE_NAME="$(basename "${BASH_SOURCE[0]}")"
+
+_unlock_tokens() {
+    if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "$XDG_RUNTIME_DIR" ]]; then
+        printf 'Warning: XDG_RUNTIME_DIR is unavailable; skipping token loading.\n' >&2
+        return 0
+    fi
+
+    local token_dir="$XDG_RUNTIME_DIR/tokens"
+
+    local tokens=(
+        "claude/oauth"
+        "github/robot-os"
+    )
+
+    local entry output tmp secret
+    local missing=0
+
+    umask 077
+    mkdir -p "$token_dir"
+    chmod 700 "$token_dir"
+
+    # Check whether all token files already exist
+    for entry in "${tokens[@]}"; do
+        output="$token_dir/${entry//\//_}"
+
+        if [[ ! -s "$output" ]]; then
+            missing=1
+            break
+        fi
+    done
+
+    # All tokens are already unlocked
+    (( missing == 0 )) && return 0
+
+    # Unlock tokens
+    for entry in "${tokens[@]}"; do
+        output="$token_dir/${entry//\//_}"
+
+        [[ -s "$output" ]] && continue
+
+        tmp=$(mktemp "$token_dir/.tmp.XXXXXX") || return 1
+
+        if secret=$(pass show "$entry"); then
+            printf '%s' "$secret" > "$tmp"
+            chmod 600 "$tmp"
+            mv -f -- "$tmp" "$output"
+        else
+            rm -f -- "$tmp"
+            unset secret
+            return 1
+        fi
+
+        unset secret
+    done
+}
+alias unlock-tokens='_unlock_tokens'
+
+_get_token() {
+    local name="$1"
+
+    [[ -n "${XDG_RUNTIME_DIR:-}" && -d "$XDG_RUNTIME_DIR" ]] || return 1
+
+    local file="$XDG_RUNTIME_DIR/tokens/${name//\//_}"
+
+    [[ -r "$file" ]] && cat -- "$file" || {
+        return 1
+    }
+}
+
+_unlock_tokens
+
+# Tokens for various services, stored in pass
+export CLAUDE_CODE_OAUTH_TOKEN=$(_get_token "claude/oauth")
+export ROBOT_OS_GITHUB_TOKEN=$(_get_token "github/robot-os")

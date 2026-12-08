@@ -1,0 +1,4 @@
+#! /usr/bin/env bash
+export BASHRC_ALIASES_FILE_NAME="$(basename "${BASH_SOURCE[0]}")"
+
+alias cubemx='"$HOME/STM32CubeMX/STM32CubeMX" >> "$HOME/.local/share/cubemx.log" 2>&1 &'

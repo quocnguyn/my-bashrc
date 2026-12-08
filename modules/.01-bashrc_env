@@ -1,0 +1,17 @@
+#! /usr/bin/env bash
+
+# Get the name of the current script for logging purposes
+export BASHRC_ENV_FILE_NAME="$(basename "${BASH_SOURCE[0]}")"
+
+# Uncomment the following line if you don't like systemctl's auto-paging feature:
+# export SYSTEMD_PAGER=
+
+# User specific environment
+if ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]; then
+    PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+fi
+export PATH
+
+# Set the theme for oh-my-posh
+export OH_MY_POSH_THEME_PATH="$HOME/.poshthemes.d"
+export DEFAULT_OH_MY_POSH_THEME=peru.omp.json

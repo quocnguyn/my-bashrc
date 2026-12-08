@@ -1,0 +1,146 @@
+#! /usr/bin/env bash
+export BASHRC_UTILS_FILE_NAME="$(basename "${BASH_SOURCE[0]}")"
+
+_set_oh_my_posh_theme() {
+    local set_default=false
+    local theme_name
+    local theme_path="official/themes"
+    local init_script
+    local env_file="$HOME/.bashrc.d/modules/$BASHRC_ENV_FILE_NAME"
+    local tmp_file
+    local grep_status
+
+    # Parse options
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -d|--default)
+                set_default=true
+                shift
+                ;;
+            -h|--help)
+                echo "Usage: set_oh_my_posh_theme [-d|--default] [theme]"
+                return 0
+                ;;
+            -c|--custom)
+                theme_path="custom/themes"
+                shift
+                ;;
+            -*)
+                echo "Unknown option: $1" >&2
+                return 1
+                ;;
+            *)
+                break
+                ;;
+        esac
+    done
+
+    # Resolve theme name
+    theme_name="${1:-$DEFAULT_OH_MY_POSH_THEME}"
+    theme_path="$OH_MY_POSH_THEME_PATH/$theme_path/$theme_name"
+
+    # Validate theme
+    if [[ ! -f "$theme_path" ]]; then
+        echo "Theme not found: $theme_path" >&2
+        return 1
+    fi
+
+    # Generate initialization script
+    if ! init_script=$(oh-my-posh init bash --config "$theme_path"); then
+        echo "Failed to initialize Oh My Posh." >&2
+        return 1
+    fi
+
+    # Apply theme to current shell
+    eval "$init_script" || {
+        echo "Failed to apply theme." >&2
+        return 1
+    }
+
+    # Persist as default if requested
+    if [[ "$set_default" == true ]]; then
+        if [[ ! -f "$env_file" ]]; then
+            echo "Environment file not found: $env_file" >&2
+            return 1
+        fi
+
+        tmp_file=$(mktemp "${env_file}.XXXXXX") || return 1
+
+        if grep -vE '^[[:space:]]*(export[[:space:]]+)?DEFAULT_OH_MY_POSH_THEME=' \
+            "$env_file" > "$tmp_file"; then
+            :
+        else
+            grep_status=$?
+            if (( grep_status != 1 )); then
+                rm -f "$tmp_file"
+                echo "Failed to read $env_file" >&2
+                return 1
+            fi
+        fi
+
+        printf 'export DEFAULT_OH_MY_POSH_THEME=%q\n' "$theme_name" >> "$tmp_file"
+
+        chmod --reference="$env_file" "$tmp_file" &&
+            mv -f "$tmp_file" "$env_file" || {
+                rm -f "$tmp_file"
+                echo "Failed to update $env_file" >&2
+                return 1
+            }
+
+        # Update current shell environment
+        export DEFAULT_OH_MY_POSH_THEME="$theme_name"
+    fi
+}
+alias set-oh-my-posh-theme='_set_oh_my_posh_theme'
+
+
+
+_list_oh_my_posh_themes() {
+    if [[ -d "$OH_MY_POSH_THEME_PATH" ]]; then
+        if [[ -d "$OH_MY_POSH_THEME_PATH/official/themes" ]]; then
+            echo -e "\e[1;32m-------- Official Themes --------\e[0m"
+            ls "$OH_MY_POSH_THEME_PATH/official/themes"
+        else
+            echo "Official themes directory not found: $OH_MY_POSH_THEME_PATH/official/themes" >&2
+            return 1
+        fi
+        
+        if [[ -d "$OH_MY_POSH_THEME_PATH/custom/themes" ]]; then
+            echo -e "\e[1;34m-------- Custom Themes --------\e[0m"
+            ls "$OH_MY_POSH_THEME_PATH/custom/themes"
+        else
+            echo "Custom themes directory not found: $OH_MY_POSH_THEME_PATH/custom/themes" >&2
+            return 1
+        fi
+    else
+        echo "Theme directory not found: $OH_MY_POSH_THEME_PATH" >&2
+        return 1
+    fi
+}
+alias list-oh-my-posh-themes='_list_oh_my_posh_themes'
+
+
+
+_refresh() {
+    # Check if the script is running in an interactive terminal
+    [[ -t 1 && -n "${TERM:-}" ]] || return
+
+    # Clear the terminal screen
+    /usr/bin/clear
+
+    # Display banner using toilet if available
+    if command -v toilet &>/dev/null; then
+        local banner_text="2U0C N9UYN"
+        printf '%s' "$banner_text" | toilet --width=85 -f ANSI_Shadow --metal
+    fi
+
+    if ! command -v oh-my-posh >/dev/null 2>&1; then
+        echo "Oh My Posh is not installed; skipping theme setup." >&2
+        return 0
+    fi
+
+    _set_oh_my_posh_theme "$DEFAULT_OH_MY_POSH_THEME" || {
+        echo "Failed to set Oh My Posh theme: $DEFAULT_OH_MY_POSH_THEME" >&2
+    }
+}
+alias clear='_refresh'
