@@ -7,9 +7,17 @@ export BASHRC_ENV_FILE_NAME="$(basename "${BASH_SOURCE[0]}")"
 # export SYSTEMD_PAGER=
 
 # User specific environment
-if ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]; then
-    PATH="$HOME/.local/bin:$HOME/bin:$PATH"
-fi
+BINARY_PATHS=(
+    "$HOME/.local/bin"
+    "$HOME/bin"
+    "$HOME/.config/emacs/bin"
+)
+
+for path in "${BINARY_PATHS[@]}"; do
+    if [[ -d "$path" ]] && ! [[ "$PATH" =~ "$path" ]]; then
+        PATH="$path:$PATH"
+    fi
+done
 export PATH
 
 # Set the theme for oh-my-posh
