@@ -144,3 +144,12 @@ _refresh() {
     }
 }
 alias clear='_refresh'
+
+
+
+_lazygit() {
+    env -u SSH_ASKPASS \
+        -u SSH_ASKPASS_REQUIRE \
+        lazygit "$@"
+}
+alias lazy-git-wrapper='_lazygit'

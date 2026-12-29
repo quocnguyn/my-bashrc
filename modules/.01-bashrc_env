@@ -15,3 +15,5 @@ export PATH
 # Set the theme for oh-my-posh
 export OH_MY_POSH_THEME_PATH="$HOME/.poshthemes.d"
 export DEFAULT_OH_MY_POSH_THEME=peru.omp.json
+
+export GPG_TTY=$(tty)
